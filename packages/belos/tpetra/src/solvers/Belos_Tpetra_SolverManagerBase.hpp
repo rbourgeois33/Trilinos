@@ -140,8 +140,18 @@ public:
     }
   }
 
-  void reset (const Belos::ResetType /* type */ ) override {
-    TEUCHOS_TEST_FOR_EXCEPTION(true, std::logic_error, "Not implemented");
+  /// \brief Reset the solver manager.
+  ///
+  /// Belos::Problem: like the other Belos solver managers, recompute the
+  /// linear problem's state (LinearProblem::setProblem) and take its
+  /// (possibly new) operator and preconditioner. The solvers read X and B
+  /// at each solve(), so nothing else is kept between solves.
+  /// Belos::RecycleSubspace: nothing to do (these solvers do not recycle).
+  void reset (const Belos::ResetType type) override {
+    if ((type & Belos::Problem) && ! this->problem_.is_null ()) {
+      this->problem_->setProblem ();
+      this->setProblem (this->problem_);
+    }
   }
 
   Belos::ReturnType solve () override {
