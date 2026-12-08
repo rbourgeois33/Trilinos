@@ -65,6 +65,20 @@ CreateTpetraPreconditioner(const Teuchos::RCP<Tpetra::Operator<Scalar, LocalOrdi
   using crs_matrix_type       = Tpetra::CrsMatrix<Scalar, LocalOrdinal, GlobalOrdinal, Node>;
   using block_crs_matrix_type = Tpetra::BlockCrsMatrix<Scalar, LocalOrdinal, GlobalOrdinal, Node>;
 
+  // "half precision" is honoured by the Stratimikos adapter (Thyra::MueLuPreconditionerFactory), which
+  // converts the matrix and builds the hierarchy in half precision. Here it would be accepted as a valid
+  // parameter and silently have no effect: refuse it instead of building a full-precision hierarchy.
+  {
+    const bool halfTop = inParamList.isType<bool>("half precision") && inParamList.get<bool>("half precision");
+    const bool halfSub = inParamList.isSublist("Hierarchy") &&
+                         inParamList.sublist("Hierarchy").isType<bool>("half precision") &&
+                         inParamList.sublist("Hierarchy").get<bool>("half precision");
+    TEUCHOS_TEST_FOR_EXCEPTION(halfTop || halfSub, Exceptions::RuntimeError,
+                               "CreateTpetraPreconditioner: \"half precision\" = true is not supported here (it would be "
+                               "ignored). Build the preconditioner through Stratimikos (MueLu preconditioner factory) "
+                               "to use a half-precision hierarchy, or convert the matrix yourself.");
+  }
+
 #if defined(HAVE_MUELU_AMGX)
   std::string externalMG = "use external multigrid package";
   if (inParamList.isParameter(externalMG) && inParamList.get<std::string>(externalMG) == "amgx") {
