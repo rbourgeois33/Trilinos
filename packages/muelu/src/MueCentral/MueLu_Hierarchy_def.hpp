@@ -163,7 +163,7 @@ double Hierarchy<Scalar, LocalOrdinal, GlobalOrdinal, Node>::GetOperatorComplexi
     }
 
     if (!Am->haveGlobalConstants()) {
-      GetOStream(Warnings0) << "Some level operators are do not have global constants computed, operator complexity calculation aborted" << std::endl;
+      GetOStream(Warnings0) << "Some level operators do not have global constants computed, operator complexity calculation aborted" << std::endl;
       return 0.0;
     }
 
