@@ -66,6 +66,10 @@ protected:
 
     // compute initial residual
     Kokkos::View<val_type*, dev_type> r_beta ("results[numVecs]", 2);
+    // r_beta lives in the device memory space: read it through a host mirror
+    // (as CgSingleReduce does), not directly, which aborts on CUDA / HIP
+    // builds without UVM.
+    auto r_beta_host = Kokkos::create_mirror_view (r_beta);
     magnitude_type beta_old = ATM::zero ();
     magnitude_type r_norm = ATM::zero ();
     magnitude_type r_norm_orig = ATM::zero ();
@@ -87,8 +91,9 @@ protected:
       //TODO: idot is used for now.
       auto req = Tpetra::idot (r_beta, R_MR, R);
       req->wait ();
-      r_norm = ATS::real (r_beta(0));
-      beta_old = ATS::real (r_beta(1));
+      Kokkos::deep_copy (r_beta_host, r_beta);
+      r_norm = ATS::real (r_beta_host(0));
+      beta_old = ATS::real (r_beta_host(1));
     }
     r_norm = std::sqrt (r_norm);
     r_norm_orig = r_norm;
@@ -146,8 +151,9 @@ protected:
         //TODO: idot is used to compute [MR, R]'*[R] for now.
         auto req = Tpetra::idot (r_beta, R_MR, R);
         req->wait ();
-        r_norm = ATS::real (r_beta(0));
-        beta_new = ATS::real (r_beta(1));
+        Kokkos::deep_copy (r_beta_host, r_beta);
+        r_norm = ATS::real (r_beta_host(0));
+        beta_new = ATS::real (r_beta_host(1));
       }
       r_norm = std::sqrt (r_norm);
       metric = this->getConvergenceMetric (r_norm, r_norm_orig, input);
